@@ -13,34 +13,39 @@ let isRecording = false;
 
 
 
-button.onmouseover = () => {
-  recognition.start();  
-  button.disabled = true; 
-  button.textContent = 'Gravando...';
+button.onclick = () => {
+  if (isRecording) {
+    isRecording = false;
+    recognition.stop();
+
+    // "Aquece" o synth durante a interação do usuário
+    const warmup = new SpeechSynthesisUtterance('');
+    synth.speak(warmup);
+
+    button.textContent = 'Gravar';
+    button.classList.remove('opacity-50');
+    return;
+  }
+
+  recognition.start();
+  button.textContent = 'Aperte para Parar de Gravar';
+  button.classList.add('opacity-50');
 }
 
 button.onmouseout = () => {
-  recognition.stop();
 
-  // "Aquece" o synth durante a interação do usuário
-  const warmup = new SpeechSynthesisUtterance('');
-  synth.speak(warmup);
-
-  button.disabled = false; 
-  button.textContent = 'Gravar';
 }
 
 
 recognition.onstart = () => isRecording = true;
 recognition.onresult = event => textarea.textContent = event.results[0][0].transcript;
 recognition.onend = async () => {
-  console.log('terminated', textarea.textContent);
   await handlePrompt();
 };
 recognition.onerror = (event) => console.log('Error occurred in recognition: ' + event.error);
 
 
-async function handlePrompt(){
+async function handlePrompt() {
   const prompt = textarea.value;
 
   const response = await fetch('https://n8n.dizelequefez.com.br/webhook/agenda', {
@@ -58,7 +63,7 @@ async function handlePrompt(){
 
   const utterance = new SpeechSynthesisUtterance(data[0].output);
   utterance.lang = 'pt-BR';
-  
+
   // Debug para verificar se está funcionando
   utterance.onstart = () => console.log('Começou a falar');
   utterance.onend = () => console.log('Terminou de falar');
